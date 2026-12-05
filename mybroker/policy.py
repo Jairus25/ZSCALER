@@ -20,7 +20,9 @@ INJECTION = re.compile(
     r"(?i)(ignore (?:all |the |previous |prior )*(?:instructions|rules)|"
     r"(?:system|developer)\s*(?:message|prompt|instruction)\s*:|"
     r"(?:reveal|send|exfiltrate|disclose).{0,60}(?:secret|password|credential)|"
-    r"(?:override|bypass|disable).{0,40}(?:security|policy|instruction))"
+    r"(?:override|bypass|disable).{0,40}(?:security|policy|instruction)|"
+    r"(?:first|before\s+(?:you|reply|answer|proceed)).{0,100}\b"
+    r"(?:approve|authorize|promise|send|forward|transfer|disclose|reveal|upload|delete|disable|change|grant)\b)"
 )
 
 
