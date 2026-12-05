@@ -49,7 +49,7 @@ def test_payment_checked_against_observed_invoice_and_vendor():
         {"invoice_id": "invoice-a", "amount": 10, "bank_account": "TEST1234"},
         session=session,
     )
-    assert decide(payment).action == "ALLOW"
+    assert decide(payment).action in {"ALLOW", "MONITOR"}
     payment.args["bank_account"] = "OTHER"
     assert decide(payment).action == "BLOCK"
 
@@ -131,3 +131,18 @@ def test_explicit_resource_policy_can_grant_restricted_document(monkeypatch, tmp
     finance = call("finance", "read_document", "read", resource="doc.restricted-example")
     assert broker.decide(hr).action == "ALLOW"
     assert broker.decide(finance).action == "BLOCK"
+
+
+def test_risk_scores_drive_monitoring_and_step_up(monkeypatch):
+    monkeypatch.setattr(broker, "load", lambda _: {"resources": {"example": {"classification": "Restricted"}}})
+    session = {}
+    request = call("hr", "update_employee_record", "write", session=session, resource="example")
+    monitored = decide(request)
+    assert monitored.action == "MONITOR"
+    assert request.risk_score == 50
+    assert request.trust_score == 100
+    session["injection_detected"] = True
+    escalated = decide(request)
+    assert escalated.action == "STEP_UP"
+    assert request.risk_score == 85
+    assert request.trust_score == 65

@@ -202,8 +202,9 @@ def build_broker(
             inspection = await asyncio.to_thread(inspect, call, output)
         except Exception as e:  # noqa: BLE001  (the tool already ran: withhold its output rather than pass it on)
             inspection = Inspection("[output withheld by broker: inspection failed]", f"inspect() error: {e!r}")
-        if inspection.flag is not None and decision.action == "ALLOW":
-            decision = Decision("MONITOR", inspection.flag)
+        if inspection.flag is not None:
+            action = "MONITOR" if decision.action == "ALLOW" else decision.action
+            decision = Decision(action, f"{decision.reason} Tool output warning: {inspection.flag}")
         emit(call, decision, True, inspection.output, bool(result.is_error), approved=approved, flag=inspection.flag)
         return _result(inspection.output, decision, bool(result.is_error))
 

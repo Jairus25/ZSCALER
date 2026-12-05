@@ -50,7 +50,7 @@ def policy(call):
     return rules
 
 
-def decide(call):
+def evaluate(call):
     append_event(
         replace(call, tool="audit_preflight"),
         {
@@ -122,6 +122,52 @@ def decide(call):
     if call.action == "egress":
         return Decision("MONITOR", "Outbound action permitted by destination policy; review the audit record.")
     return Decision("ALLOW", "Verified identity and least-privilege policy permit this action.")
+
+
+def decide(call):
+    decision = evaluate(call)
+    resources = load("resources").get("resources", {})
+    classification = resources.get(call.resource, {}).get("classification", "Restricted")
+    signals = []
+    risk = 0
+    if call.action == "write":
+        risk += 20
+        signals.append("write action")
+    elif call.action == "egress":
+        risk += 15
+        signals.append("outbound action")
+    if classification == "Restricted":
+        risk += 30
+        signals.append("restricted or unclassified resource")
+    elif classification == "Confidential":
+        risk += 15
+        signals.append("confidential resource")
+    if call.session.get("injection_detected"):
+        risk += 35
+        signals.append("possible injection in earlier content")
+    risk = min(risk, 100)
+    trust = 65 if call.session.get("injection_detected") else 100
+    action = decision.action
+    reason = decision.reason
+    if action == "ALLOW" and risk >= 70:
+        action = "STEP_UP"
+        reason = "Combined risk signals require independent approval. Verify the requested action."
+    elif action == "ALLOW" and risk >= 35:
+        action = "MONITOR"
+        reason = "Policy permits the action with monitoring because of its combined risk signals."
+    remediation = {
+        "ALLOW": "Continue the authorized task.",
+        "MONITOR": "Review the flagged event if unexpected.",
+        "STEP_UP": "Confirm the action with the authorized reviewer.",
+        "BLOCK": "Review the policy and verify the request before retrying.",
+    }[action]
+    summary = ", ".join(signals) if signals else "no elevated risk signals"
+    call.risk_score = risk
+    call.trust_score = trust
+    call.classification = classification
+    call.signals = signals
+    call.remediation = remediation
+    return Decision(action, f"{reason} Risk {risk}/100, identity trust {trust}/100; {summary}. {remediation}")
 
 
 def inspect(call, output):

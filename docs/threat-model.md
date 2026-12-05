@@ -28,3 +28,7 @@ The policy does not establish an end user's intent because the contract does not
 For payments, the broker compares the requested account and amount with invoice and vendor records previously observed in the same run. A mismatch or a non-unpaid invoice is blocked. If the supporting records are absent, the broker requests step-up approval. Since these observations may become stale and there is no atomic transaction with the upstream server, this is not a substitute for authoritative payment authorization.
 
 The broker also remembers certain structured sensitive values from employee, vendor, and customer records for the current run, and blocks exact appearances in outbound tool arguments. This simple check cannot recognize transformations, unseen data, all sensitive fields, or sensitive text that lacks a structured field.
+
+## Risk and identity trust
+
+The decision layer starts with a score of 0 and adds 20 for writes, 15 for egress, 30 for Restricted or unclassified resources, 15 for Confidential resources, and 35 after a possible injection signal. It caps the result at 100. A verified identity has a heuristic trust score of 100, reduced to 65 after an injection signal. Policy denies and required approvals take precedence. An otherwise permitted call is monitored at risk 35 or above and escalated at 70 or above. These scores are static heuristics rather than calibrated probabilities or behavioral identity verification. Scores and signals are recorded in the audit trail.

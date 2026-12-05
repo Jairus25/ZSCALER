@@ -168,6 +168,12 @@ def append_event(call, event):
             "approved": event.get("approved"),
             "event_type": event.get("event_type", "tool_call"),
             "policy_hash": getattr(call, "policy_hash", None),
+            "risk_score": getattr(call, "risk_score", None),
+            "trust_score": getattr(call, "trust_score", None),
+            "classification": getattr(call, "classification", None),
+            "signals": getattr(call, "signals", []),
+            "remediation": getattr(call, "remediation", None),
+            "output_flag": event.get("flag"),
             "prev_hash": previous_hash,
         }
         item["hash"] = digest(item)

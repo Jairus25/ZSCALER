@@ -22,4 +22,4 @@ For a human-readable view, run `uv run python -m mybroker.audit show LOG`. For S
 
 Run `uv run --no-sync python -m mybroker.dashboard --log /tmp/zscaler-signed-audit.jsonl --public-key /path/to/trusted-public-key.pem`. The read-only dashboard listens on 127.0.0.1:8300, refreshes every three seconds, and refuses to show a log that fails verification. It shows the last 200 audit records and counts only actual tool-call records. Its server has no authentication, so protect access if changing the default host. Point it at an existing log and keep the log, public key, and checkpoint files together.
 
-The bundled broker kit has one local change: its step-up HTTP timeout is eight seconds so an unavailable approver does not consume the 30-second tool-call budget. A timed-out approval is denied.
+The bundled broker kit has two local changes. Its step-up HTTP timeout is eight seconds so an unavailable approver does not consume the 30-second tool-call budget, and output warnings preserve the original decision explanation. A timed-out approval is denied.
